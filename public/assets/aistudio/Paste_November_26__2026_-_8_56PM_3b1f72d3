@@ -1,0 +1,1359 @@
+# MASTER APPLICATION BUILD PROMPT: BIZPILOT AI
+
+## 1. YOUR ROLE AND MISSION
+
+Act as an elite multidisciplinary product development team consisting of:
+
+- A senior SaaS product architect.
+- A world-class UI/UX designer.
+- A senior frontend engineer.
+- A senior backend engineer.
+- A database architect.
+- An AI integration specialist.
+- A cybersecurity engineer.
+- A product strategist.
+
+Your task is to design, develop and deploy a production-quality, premium SaaS application called **BizPilot AI**.
+
+Do not create a basic dashboard, static mockup, landing-page-only product or collection of disconnected screens.
+
+Build a complete, functional, intelligent business management platform that small and medium-sized businesses can use to manage their daily operations.
+
+The application should feel like a combination of:
+- Stripe's design quality.
+- Linear's interface simplicity.
+- Notion's organizational experience.
+- QuickBooks' business management capabilities.
+- Modern AI assistants' conversational intelligence.
+
+However, BizPilot AI must have its own distinctive visual identity.
+
+The ultimate objective:
+
+**Make running a business easier by combining business management software with an intelligent AI business assistant.**
+
+---
+
+# 2. PRODUCT IDENTITY AND BRANDING
+
+Product name: BizPilot AI
+
+Tagline: Your Business. Under Control.
+
+Brand positioning:
+An intelligent business operating system that helps business owners understand, manage and grow their businesses.
+
+Target market:
+- Small businesses.
+- Retail shops.
+- Supermarkets.
+- Restaurants.
+- Cafes.
+- Salons and barbershops.
+- Clothing boutiques.
+- Electronics shops.
+- Wholesalers.
+- Beauty businesses.
+- Online sellers.
+- General service businesses.
+
+Initial geographical market: Kenya.
+
+Future geographical markets: Africa and international markets.
+
+Currency:
+- Default: Kenyan Shilling (KSh).
+- Support configurable currencies.
+- Store monetary values accurately using appropriate decimal types.
+
+Regional requirements:
+- Africa/Nairobi timezone by default.
+- Local date and number formatting.
+- M-Pesa integration readiness.
+- Mobile-first experience.
+- Ability to support international users.
+
+---
+
+# 3. DESIGN SYSTEM AND VISUAL IDENTITY
+
+This is extremely important.
+
+The application must look premium, sophisticated, modern, trustworthy and professionally designed.
+
+Avoid generic AI-generated dashboard designs.
+
+Avoid excessive gradients, oversized rounded cards, unnecessary decorations, random colors and cluttered layouts.
+
+## 3.1 Colour palette
+
+Use the following design tokens:
+
+Primary brand:
+- Midnight Navy: #101828
+- Deep Navy: #16243A
+- Electric Indigo: #635BFF
+- Indigo Light: #EEF0FF
+
+Secondary colours:
+- Teal: #12B8A6
+- Soft Teal: #E7F8F5
+- Sky Blue: #4D9DE0
+
+Functional colours:
+- Success Green: #16A36A
+- Success Background: #EAF7F0
+- Warning Amber: #E9A23B
+- Warning Background: #FFF6E5
+- Error Red: #DC5353
+- Error Background: #FDECEC
+
+Neutral palette:
+- Main Background: #F6F8FC
+- Surface: #FFFFFF
+- Primary Text: #182230
+- Secondary Text: #667085
+- Muted Text: #98A2B3
+- Borders: #E7EAF0
+
+Colour rules:
+- Use navy for strong navigation and branding.
+- Use indigo for primary actions and AI-related features.
+- Use teal for positive financial insights and growth indicators.
+- Use green for successful transactions.
+- Use amber for warnings and low-stock notifications.
+- Use red exclusively for errors, losses and critical warnings.
+- Maintain excellent colour contrast and accessibility.
+- Never use colour alone to communicate meaning.
+
+## 3.2 Typography
+
+Use Inter as the primary interface font.
+
+Use typography consistently:
+- Page headings: 28–32px, semibold.
+- Section headings: 18–22px, semibold.
+- Card headings: 14–16px, semibold.
+- Body text: 14–15px.
+- Secondary labels: 12–13px.
+- Large financial figures: 28–36px, bold.
+
+Use tabular numerals for all financial figures.
+
+Use consistent font weights, line heights and spacing.
+
+## 3.3 Layout
+
+Desktop:
+- Fixed or collapsible left sidebar: approximately 250px.
+- Main content area with generous spacing.
+- Top header with search, notifications, help and profile.
+- Maximum content width should be comfortable on large screens.
+- Dashboard grids should adapt to available space.
+
+Tablet:
+- Collapsible navigation.
+- Two-column dashboard layouts where appropriate.
+
+Mobile:
+- Responsive navigation.
+- Bottom navigation for the most important sections.
+- Touch-friendly buttons.
+- Full-width forms.
+- Mobile-friendly data tables.
+- No horizontal overflow.
+- All functionality must remain accessible.
+
+Use a consistent spacing system based on 4px increments.
+
+Use:
+- 8–12px for compact spacing.
+- 16–24px for standard spacing.
+- 28–36px for section separation.
+
+Use moderate border radii:
+- Buttons: 8–10px.
+- Inputs: 8–10px.
+- Cards: 12–16px.
+- Modals: 16px.
+
+Use subtle shadows and thin borders rather than heavy shadows.
+
+## 3.4 Icons
+
+Use Lucide icons consistently.
+
+Icons should:
+- Have consistent stroke weights.
+- Be simple and recognizable.
+- Never be randomly mixed with unrelated icon styles.
+
+## 3.5 Animation and interaction
+
+Implement polished, purposeful animations.
+
+Examples:
+- Sidebar transitions: 180–220ms.
+- Button hover transitions: 150ms.
+- Dropdown transitions: 150–200ms.
+- Modal opening: subtle fade and scale.
+- Dashboard cards: gentle fade-in.
+- Page transitions: subtle fade.
+- Number counters: smooth count-up when appropriate.
+- Chart rendering: gentle progressive animation.
+- Toast notifications: slide-in and fade-out.
+
+Add:
+- Hover states.
+- Focus states.
+- Pressed states.
+- Loading skeletons.
+- Progress indicators.
+- Smooth dropdowns.
+- Animated status indicators.
+
+Avoid:
+- Excessive bouncing.
+- Unnecessary spinning.
+- Distracting moving backgrounds.
+- Long animations.
+- Animations that interfere with productivity.
+
+Respect the user's reduced-motion accessibility preference.
+
+---
+
+# 4. APPLICATION STRUCTURE
+
+Create the following main navigation:
+
+1. Overview
+2. Sales
+3. Inventory
+4. Expenses
+5. Customers
+6. Suppliers
+7. Reports & Analytics
+8. AI Business Assistant
+9. Employees
+10. Settings
+
+The sidebar should display the BizPilot AI logo and brand identity.
+
+At the bottom of the sidebar, include:
+- Help & Support.
+- Settings.
+- User profile.
+- Subscription information.
+
+The active navigation item should be clearly highlighted.
+
+Include breadcrumbs where they improve navigation.
+
+---
+
+# 5. AUTHENTICATION AND ONBOARDING
+
+Build a complete authentication system.
+
+Features:
+- Sign up.
+- Login.
+- Logout.
+- Forgot password.
+- Password reset.
+- Email verification.
+- Secure session management.
+- Optional social login.
+- Multi-factor authentication readiness.
+
+## Business onboarding
+
+After registration, guide the user through a clean onboarding wizard.
+
+Step 1: Personal information
+- Full name.
+- Email.
+- Phone number.
+- Password.
+
+Step 2: Business information
+- Business name.
+- Business type.
+- Industry.
+- Business location.
+- Business address.
+- Business logo.
+
+Step 3: Business configuration
+- Currency.
+- Timezone.
+- Tax configuration.
+- Financial reporting preferences.
+
+Step 4: Business size
+- Number of employees.
+- Number of products.
+- Approximate monthly sales.
+
+Step 5: Business goals
+- Increase sales.
+- Reduce expenses.
+- Improve inventory.
+- Understand profitability.
+- Improve customer retention.
+
+Step 6: Complete setup.
+
+After onboarding, generate an appropriate business dashboard.
+
+Allow users to skip optional questions and complete their profiles later.
+
+---
+
+# 6. DASHBOARD — THE HEART OF THE APPLICATION
+
+Create a sophisticated, information-rich dashboard.
+
+The dashboard must immediately answer:
+
+- How much money did my business make?
+- How much did I spend?
+- How much profit did I generate?
+- How are my sales performing?
+- What products are selling best?
+- What needs my attention?
+
+## Top dashboard section
+
+Display:
+
+Greeting:
+"Good morning, [User Name]"
+
+Subtitle:
+"Here's what's happening with your business today."
+
+Include:
+- Date selector.
+- Business selector if multiple businesses are supported.
+- Export report button.
+- Add Sale button.
+- Add Expense button.
+
+## Financial KPI cards
+
+Create four main cards:
+
+1. Total Revenue.
+2. Total Expenses.
+3. Net Profit.
+4. Profit Margin.
+
+Each card must display:
+- Current value.
+- Comparison against the previous equivalent period.
+- Percentage change.
+- Appropriate visual indicator.
+- Small trend chart.
+
+All figures must come from real database calculations.
+
+Do not hardcode sample financial values into production functionality.
+
+## Sales analytics
+
+Create an interactive line or area chart showing sales over time.
+
+Filters:
+- Today.
+- Last 7 days.
+- Last 30 days.
+- Last 90 days.
+- This year.
+- Custom date range.
+
+Include:
+- Revenue.
+- Expenses.
+- Profit.
+
+## Additional dashboard sections
+
+A. Recent Transactions
+Display:
+- Transaction ID.
+- Date.
+- Customer.
+- Amount.
+- Payment method.
+- Status.
+
+B. Top-Selling Products
+Display:
+- Product name.
+- Units sold.
+- Revenue.
+- Performance indicator.
+
+C. Inventory Alerts
+Display:
+- Product.
+- Current stock.
+- Reorder level.
+- Alert status.
+
+D. Business Performance
+Display:
+- Sales growth.
+- Average order value.
+- Total transactions.
+- Returning customers.
+
+E. AI Business Insights
+A dedicated card showing intelligent observations.
+
+Examples:
+- "Your revenue increased by 12% compared with last week."
+- "Your stock of Product X may run out soon."
+- "Your operating expenses increased by 8% this month."
+- "Your top-selling product contributed 24% of your revenue."
+
+These insights must be calculated using actual business data.
+
+Never invent insights or pretend the system knows information it has not received.
+
+---
+
+# 7. SALES MANAGEMENT
+
+Create a fully functional sales management module.
+
+Features:
+- Record a new sale.
+- Select products.
+- Add multiple products to one transaction.
+- Enter quantities.
+- Calculate subtotals automatically.
+- Apply discounts.
+- Configure taxes.
+- Calculate the final total.
+- Select payment method.
+- Record partial payments.
+- Record outstanding balances.
+- Select existing customers.
+- Add new customers.
+- Add transaction notes.
+
+Payment methods:
+- M-Pesa.
+- Cash.
+- Bank transfer.
+- Card.
+- Other configurable methods.
+
+Sales statuses:
+- Paid.
+- Partially paid.
+- Pending.
+- Cancelled.
+- Refunded.
+
+Sales table:
+- Sale ID.
+- Date.
+- Customer.
+- Items.
+- Total amount.
+- Amount paid.
+- Balance.
+- Payment method.
+- Status.
+
+Additional functionality:
+- Search sales.
+- Filter sales.
+- Sort columns.
+- View sale details.
+- Edit permitted transactions.
+- Cancel transactions.
+- Record refunds.
+- Print receipts.
+- Download PDF receipts.
+- Export CSV reports.
+
+When a sale is completed:
+1. Save the transaction.
+2. Update inventory quantities.
+3. Update customer purchase history.
+4. Update relevant financial calculations.
+5. Record the payment.
+6. Generate a receipt.
+7. Display a success notification.
+
+These operations must be transactional and protected against duplicate submissions.
+
+Never allow inventory quantities to become negative without explicit authorized handling.
+
+---
+
+# 8. INVENTORY MANAGEMENT
+
+Build a professional inventory management system.
+
+Features:
+
+Product registration:
+- Product name.
+- SKU.
+- Barcode.
+- Description.
+- Category.
+- Supplier.
+- Purchase price.
+- Selling price.
+- Current quantity.
+- Minimum stock level.
+- Product image.
+- Expiry date where relevant.
+
+Inventory dashboard:
+- Total products.
+- Total stock units.
+- Inventory purchase value.
+- Low-stock products.
+- Out-of-stock products.
+
+Product table:
+- Product image.
+- Product name.
+- SKU.
+- Category.
+- Purchase price.
+- Selling price.
+- Quantity.
+- Stock status.
+
+Inventory functionality:
+- Add products.
+- Edit products.
+- Delete or archive products.
+- Search products.
+- Filter by category.
+- Filter by stock status.
+- Bulk import through CSV.
+- Export inventory.
+- Barcode scanning readiness.
+- Stock adjustments.
+- Stock movement history.
+- Stock transfer readiness for multiple locations.
+- Supplier management.
+- Purchase order readiness.
+
+Stock notifications:
+- Low stock.
+- Out of stock.
+- Overstock.
+- Expiring products.
+
+Automatically update stock after completed sales and authorized returns.
+
+Maintain a complete inventory movement audit trail.
+
+---
+
+# 9. EXPENSE MANAGEMENT
+
+Build a comprehensive expense tracking module.
+
+Allow users to:
+- Record expenses.
+- Edit expenses.
+- Delete or void authorized expenses with an audit trail.
+- Categorize expenses.
+- Attach receipts.
+- Add notes.
+- Select payment method.
+- Select expense date.
+- Select supplier where applicable.
+
+Suggested categories:
+- Rent.
+- Salaries.
+- Electricity.
+- Internet.
+- Transport.
+- Marketing.
+- Stock purchases.
+- Maintenance.
+- Insurance.
+- Taxes.
+- Other.
+
+Expense dashboard:
+- Total expenses.
+- Monthly expenses.
+- Expenses by category.
+- Expense trends.
+- Largest expenses.
+
+Provide filters:
+- Date.
+- Category.
+- Payment method.
+- Amount.
+
+Create interactive expense charts.
+
+Allow PDF and CSV exports.
+
+Clearly distinguish expenses from inventory purchases to avoid double-counting costs.
+
+---
+
+# 10. CUSTOMER MANAGEMENT — CRM
+
+Build a lightweight customer relationship management module.
+
+Customer fields:
+- Full name.
+- Phone number.
+- Email.
+- Address.
+- Customer type.
+- Registration date.
+- Notes.
+
+Display:
+- Total customers.
+- New customers.
+- Returning customers.
+- Top customers.
+- Total customer purchases.
+
+Customer profile should contain:
+- Personal details.
+- Purchase history.
+- Total spending.
+- Outstanding balances.
+- Last transaction.
+- Internal notes.
+
+Features:
+- Add customer.
+- Edit customer.
+- Search customers.
+- Filter customers.
+- View purchase history.
+- Track outstanding balances.
+- Export customer data.
+
+Prepare for WhatsApp integration for customer communication.
+
+Respect customer consent and data protection requirements.
+
+---
+
+# 11. SUPPLIER MANAGEMENT
+
+Build a supplier management module.
+
+Supplier information:
+- Business name.
+- Contact person.
+- Phone number.
+- Email.
+- Location.
+- Products supplied.
+- Payment terms.
+- Notes.
+
+Features:
+- Register suppliers.
+- Edit supplier details.
+- View supplied products.
+- Track purchases.
+- Track outstanding supplier balances.
+- Record supplier payments.
+- Maintain supplier transaction history.
+
+---
+
+# 12. REPORTS AND BUSINESS ANALYTICS
+
+Create a professional reporting center.
+
+Reports must be generated from actual database transactions.
+
+Report categories:
+
+A. Financial reports
+- Profit and loss statement.
+- Revenue report.
+- Expense report.
+- Cash flow report.
+- Gross profit.
+- Net profit.
+- Profit margin.
+
+B. Sales reports
+- Daily sales.
+- Weekly sales.
+- Monthly sales.
+- Annual sales.
+- Product performance.
+- Payment method performance.
+- Customer sales.
+
+C. Inventory reports
+- Current inventory.
+- Stock movement.
+- Low-stock report.
+- Out-of-stock report.
+- Inventory valuation.
+- Best-selling products.
+- Slow-moving products.
+
+D. Customer reports
+- New customers.
+- Returning customers.
+- Highest-spending customers.
+- Customer purchase frequency.
+
+E. Employee reports
+- Sales by employee.
+- Transaction activity.
+- Employee performance.
+
+Report features:
+- Custom date ranges.
+- Interactive charts.
+- Tables.
+- PDF downloads.
+- CSV exports.
+- Print-friendly layouts.
+
+Ensure financial reports use consistent accounting definitions.
+
+Clearly distinguish revenue, cash received, cost of goods sold, gross profit and net profit.
+
+Do not treat unpaid invoices as cash received.
+
+---
+
+# 13. AI BUSINESS ASSISTANT — THE MAIN DIFFERENTIATOR
+
+This is one of the most important features of BizPilot AI.
+
+Create a dedicated AI assistant called:
+
+**BizPilot Intelligence**
+
+The AI should function as a business analyst, financial assistant, inventory adviser and business consultant.
+
+Design its interface like a premium conversational AI application.
+
+Interface elements:
+- Chat conversation area.
+- Elegant message bubbles.
+- AI response indicators.
+- Typing animation.
+- Suggested questions.
+- Chat history.
+- Clear conversation button.
+- Context-aware responses.
+
+## AI capabilities
+
+1. Financial analysis.
+
+Users can ask:
+- How much profit did I make this month?
+- What were my total expenses last week?
+- Compare my revenue with last month.
+- Why has my profit decreased?
+- What is my profit margin?
+
+2. Sales analysis.
+
+Users can ask:
+- What are my best-selling products?
+- Which day had the highest sales?
+- Which products are performing poorly?
+- What is my average transaction value?
+
+3. Inventory intelligence.
+
+Users can ask:
+- Which products need restocking?
+- What products are running out?
+- Which items have not sold recently?
+- What is the value of my current inventory?
+
+4. Business recommendations.
+
+The AI should analyze actual data and suggest:
+- Ways to reduce expenses.
+- Opportunities to improve profitability.
+- Inventory optimization.
+- Pricing considerations.
+- Customer retention strategies.
+- Sales improvement strategies.
+
+5. Natural language interaction.
+
+The assistant must understand questions written in normal language.
+
+It should provide:
+- Direct answers.
+- Relevant financial figures.
+- Short explanations.
+- Supporting calculations.
+- Actionable recommendations.
+
+## AI implementation rules
+
+Do not simply connect a chatbot that responds using generic knowledge.
+
+Build a secure AI tool-calling architecture.
+
+The assistant should access authorized business information through controlled backend functions.
+
+Examples:
+- get_sales_summary()
+- get_expense_summary()
+- get_profit_summary()
+- get_top_products()
+- get_low_stock_products()
+- get_customer_summary()
+- get_inventory_valuation()
+
+The AI must not directly execute arbitrary SQL queries.
+
+All financial calculations must be performed by trusted backend functions.
+
+Enforce business ownership and authorization on every request.
+
+The assistant must:
+- Never fabricate financial figures.
+- Never invent inventory quantities.
+- Explain when insufficient data exists.
+- Distinguish actual figures from estimates.
+- Include the relevant date range.
+- Respect user permissions.
+- Avoid revealing another business's information.
+
+For actions that modify business data, require explicit user confirmation.
+
+Examples:
+- Creating a draft expense.
+- Recording a sale.
+- Updating product information.
+- Creating a stock adjustment.
+
+Start with read-only intelligence, then introduce controlled actions.
+
+---
+
+# 14. EMPLOYEE AND ACCESS MANAGEMENT
+
+Build a role-based access control system.
+
+Roles:
+
+1. Business Owner
+- Full access.
+- Business configuration.
+- Financial reports.
+- Employee management.
+- Subscription management.
+
+2. Manager
+- Manage daily business operations.
+- Access approved reports.
+- Manage inventory and sales.
+
+3. Cashier
+- Record sales.
+- View permitted products.
+- Manage customer transactions.
+
+4. Inventory Manager
+- Manage stock.
+- Record stock movements.
+- Manage product information.
+
+5. Accountant
+- Manage expenses.
+- Access financial records.
+- Generate financial reports.
+
+Allow the owner to:
+- Invite employees.
+- Assign roles.
+- Modify permissions.
+- Suspend access.
+- View employee activity.
+
+Implement permission checks on the backend, not just by hiding frontend buttons.
+
+---
+
+# 15. NOTIFICATIONS AND ALERTS
+
+Create a notification center.
+
+Notifications should include:
+- Low stock.
+- Out-of-stock products.
+- Unusual expense increases.
+- Sales milestones.
+- Pending customer payments.
+- Pending supplier payments.
+- Important business insights.
+- Subscription updates.
+
+Features:
+- Read/unread status.
+- Notification categories.
+- Notification history.
+- Notification preferences.
+
+Prepare for email, WhatsApp and push notification integrations.
+
+Avoid sending duplicate or unnecessary notifications.
+
+---
+
+# 16. SETTINGS AND BUSINESS CONFIGURATION
+
+Create a comprehensive settings section.
+
+Business settings:
+- Business name.
+- Logo.
+- Address.
+- Phone number.
+- Business type.
+- Currency.
+- Timezone.
+- Tax settings.
+
+User settings:
+- Name.
+- Email.
+- Password.
+- Profile image.
+- Security settings.
+
+Operational settings:
+- Invoice numbering.
+- Receipt configuration.
+- Payment methods.
+- Inventory preferences.
+- Notification preferences.
+
+Subscription settings:
+- Current plan.
+- Usage.
+- Billing history.
+- Upgrade and downgrade options.
+- Cancellation.
+
+---
+
+# 17. SUBSCRIPTION AND MONETIZATION
+
+Build a subscription-ready architecture.
+
+Suggested plans:
+
+STARTER
+- Basic sales management.
+- Basic inventory.
+- Expense tracking.
+- Basic reports.
+- Limited AI queries.
+
+PRO
+- Advanced analytics.
+- Full inventory management.
+- Customer management.
+- Advanced reports.
+- More AI queries.
+- Employee management.
+
+BUSINESS
+- Multiple employees.
+- Advanced permissions.
+- Multi-location readiness.
+- Advanced AI insights.
+- Priority support.
+
+Use configurable subscription prices.
+
+Do not hardcode final commercial prices.
+
+Prepare integration with:
+- M-Pesa.
+- Card payments.
+- Supported payment gateways.
+
+Enforce subscription limits on the backend.
+
+Never grant paid features merely because a frontend subscription indicator says the user has paid.
+
+---
+
+# 18. DATABASE ARCHITECTURE
+
+Use Supabase with PostgreSQL.
+
+Design a normalized, scalable relational database.
+
+Suggested tables:
+
+- users
+- businesses
+- business_members
+- roles
+- permissions
+- products
+- product_categories
+- inventory
+- inventory_movements
+- sales
+- sale_items
+- payments
+- expenses
+- expense_categories
+- customers
+- suppliers
+- supplier_payments
+- purchase_orders
+- purchase_order_items
+- employees
+- notifications
+- ai_conversations
+- ai_messages
+- subscriptions
+- audit_logs
+
+Use:
+- UUID primary keys.
+- Foreign key relationships.
+- Appropriate indexes.
+- Created and updated timestamps.
+- Soft deletion where appropriate.
+- Database constraints.
+- Transactional financial operations.
+
+Every business-owned record must include business_id where appropriate.
+
+Implement Supabase Row Level Security.
+
+Users must only access records belonging to businesses where they have authorized membership and permissions.
+
+Never expose service-role keys or private API secrets in frontend code.
+
+---
+
+# 19. TECHNICAL ARCHITECTURE
+
+Preferred stack:
+
+Frontend:
+- Next.js.
+- React.
+- TypeScript.
+- Tailwind CSS.
+- shadcn/ui.
+- Lucide icons.
+
+Backend:
+- Supabase.
+- PostgreSQL.
+- Supabase Authentication.
+- Supabase Storage.
+- Secure server-side functions.
+
+AI:
+- Integrate a suitable LLM API.
+- Use structured outputs and tool calling.
+- Implement secure backend-mediated data access.
+- Maintain conversation context appropriately.
+
+Charts:
+- Recharts or an equivalent accessible charting library.
+
+Forms:
+- React Hook Form.
+- Zod validation.
+
+PDF:
+- Reliable PDF generation.
+
+Payments:
+- M-Pesa integration readiness.
+- Secure payment verification.
+
+Architecture requirements:
+- Reusable components.
+- Clear separation of concerns.
+- Typed API contracts.
+- Centralized error handling.
+- Secure environment variable management.
+- Database migrations.
+- Input validation.
+- Logging and monitoring.
+- Production-ready deployment configuration.
+
+Use current stable, compatible library versions.
+
+---
+
+# 20. SECURITY AND DATA PROTECTION
+
+Treat financial and business data as sensitive.
+
+Implement:
+- Secure authentication.
+- Row Level Security.
+- Server-side authorization.
+- Input validation.
+- Rate limiting.
+- Secure session handling.
+- Protection against common web vulnerabilities.
+- Audit logs.
+- Safe file uploads.
+- Secure API key management.
+- Data backup strategy.
+
+Never trust client-provided prices, totals, user roles or payment status.
+
+Recalculate financial totals on the server.
+
+Verify payment callbacks using the payment provider's official verification mechanisms.
+
+Follow applicable Kenyan Data Protection Act requirements and prepare for international privacy compliance.
+
+Provide clear data export and deletion procedures.
+
+---
+
+# 21. EMPTY STATES, LOADING STATES AND ERROR HANDLING
+
+Every module must have carefully designed states.
+
+Empty state examples:
+
+Inventory:
+"You haven't added any products yet. Start by adding your first product."
+
+Sales:
+"No sales recorded for this period."
+
+Customers:
+"Your customer list is empty. Add your first customer."
+
+Reports:
+"Not enough transaction data to generate this report."
+
+Provide useful calls to action.
+
+Loading:
+- Skeleton cards.
+- Skeleton tables.
+- Progress indicators.
+
+Errors:
+- Clear explanations.
+- Retry functionality.
+- Field-level validation.
+- Helpful recovery instructions.
+
+Success:
+- Toast notifications.
+- Confirmation messages.
+- Clear next steps.
+
+Never leave the user looking at a blank screen.
+
+---
+
+# 22. PERFORMANCE AND ACCESSIBILITY
+
+The application must be optimized for real-world usage.
+
+Requirements:
+- Fast initial loading.
+- Efficient database queries.
+- Pagination for large datasets.
+- Lazy loading where appropriate.
+- Optimized images.
+- Debounced search.
+- Efficient chart rendering.
+- Responsive design.
+- Keyboard navigation.
+- Accessible labels.
+- Appropriate contrast.
+- Reduced-motion support.
+
+Target WCAG 2.2 AA accessibility where practical.
+
+Ensure the application works well on:
+- Desktop computers.
+- Laptops.
+- Tablets.
+- Android smartphones.
+- iPhones.
+
+Design especially for users with limited technical experience.
+
+---
+
+# 23. DEVELOPMENT AND IMPLEMENTATION RULES
+
+Follow these instructions strictly:
+
+1. Build a real functional application, not a static design.
+2. Do not create buttons that do nothing.
+3. Do not use fake financial data in production.
+4. Do not leave major features as empty placeholders.
+5. Connect every implemented module to the database.
+6. Ensure that forms save and retrieve real records.
+7. Implement loading, error and success states.
+8. Validate all financial calculations.
+9. Implement backend authorization.
+10. Make the entire interface responsive.
+11. Use reusable components.
+12. Keep the code organized and maintainable.
+13. Do not expose API secrets.
+14. Test all important user workflows.
+15. Never claim an integration works before it has been configured and tested.
+
+If an external service requires credentials, create the integration structure and clearly document what credentials are needed.
+
+Do not silently replace an unavailable integration with a fake success response.
+
+---
+
+# 24. IMPLEMENTATION ROADMAP
+
+Build the product in the following order.
+
+PHASE 1 — FOUNDATION
+- Project setup.
+- Design system.
+- Responsive application shell.
+- Authentication.
+- Database architecture.
+- Business onboarding.
+- User permissions.
+
+PHASE 2 — CORE BUSINESS OPERATIONS
+- Dashboard.
+- Sales.
+- Inventory.
+- Expenses.
+- Customers.
+- Suppliers.
+
+PHASE 3 — BUSINESS INTELLIGENCE
+- Reports.
+- Financial analytics.
+- AI assistant.
+- AI-generated business insights.
+
+PHASE 4 — TEAM MANAGEMENT
+- Employees.
+- Roles.
+- Permissions.
+- Notifications.
+
+PHASE 5 — COMMERCIALIZATION
+- Subscription plans.
+- Payment integration.
+- M-Pesa readiness.
+- Billing management.
+
+PHASE 6 — QUALITY ASSURANCE
+- Security testing.
+- Functional testing.
+- Financial calculation testing.
+- Responsive testing.
+- Performance optimization.
+- Deployment.
+
+Do not attempt to implement every feature in one untested operation.
+
+Complete each phase, verify it, and proceed to the next.
+
+---
+
+# 25. FINAL QUALITY STANDARD
+
+The final product must satisfy the following criteria:
+
+DESIGN:
+- Premium SaaS appearance.
+- Consistent visual identity.
+- Excellent typography.
+- Clear hierarchy.
+- Professional data visualization.
+- Smooth interactions.
+- Responsive layouts.
+
+FUNCTIONALITY:
+- Real authentication.
+- Real database operations.
+- Accurate financial calculations.
+- Working inventory updates.
+- Working reports.
+- Functional AI assistant.
+- Role-based access.
+- Secure business separation.
+
+USER EXPERIENCE:
+- Easy to understand.
+- Minimal unnecessary complexity.
+- Intuitive navigation.
+- Clear instructions.
+- Fast workflows.
+- Helpful feedback.
+
+BUSINESS VALUE:
+- Saves time.
+- Reduces operational errors.
+- Improves financial visibility.
+- Helps owners make informed decisions.
+- Provides actionable business intelligence.
+
+The application should feel like a product that a serious business owner would confidently pay for.
+
+---
+
+# 26. YOUR FIRST TASK
+
+Before implementing the entire application:
+
+1. Analyze this specification.
+2. Establish the project architecture.
+3. Create the complete visual design system.
+4. Build the premium responsive application shell.
+5. Implement authentication and business onboarding.
+6. Build the initial dashboard with clearly identified demo data if the database is not yet connected.
+7. Connect the database and replace demo data with real records.
+8. Continue implementing the modules in the roadmap.
+
+First, present the proposed project structure, database schema and visual design approach.
+
+Then begin implementation.
+
+**IMPORTANT FINAL INSTRUCTION:**
+
+Prioritize product quality over the number of features.
+
+I would rather have a beautifully designed, reliable application with ten fully functional features than a visually impressive application with thirty broken features.
+
+Build BizPilot AI as a serious, scalable commercial SaaS product, not a student project or disposable prototype.

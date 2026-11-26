@@ -1,0 +1,6 @@
+{
+  "name": "BizPilot AI",
+  "description": "Your Business. Under Control. Intelligent business operating system for SMEs with real-time sales, inventory, expenses, CRM, analytics, and BizPilot Intelligence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

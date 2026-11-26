@@ -1,0 +1,711 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connectivity health-check ping (non-sensitive)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // =========================================================================
+    // Global Hardened Primitives
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidMemberUids(uids) {
+      return uids is list
+        && uids.size() >= 1
+        && uids.size() <= 25
+        && uids[0] is string
+        && uids[0].size() <= 128;
+    }
+
+    function memberPath(businessId, uid) {
+      return /databases/$(database)/documents/businesses/$(businessId)/members/$(uid);
+    }
+
+    function isActiveMember(businessId) {
+      return isVerifiedUser()
+        && exists(memberPath(businessId, request.auth.uid))
+        && get(memberPath(businessId, request.auth.uid)).data.status == 'active';
+    }
+
+    function memberRole(businessId) {
+      return get(memberPath(businessId, request.auth.uid)).data.role;
+    }
+
+    function isBusinessOwner(businessId) {
+      return isActiveMember(businessId) && memberRole(businessId) == 'owner';
+    }
+
+    function canManageSales(businessId) {
+      return isActiveMember(businessId) && memberRole(businessId) in ['owner', 'manager', 'cashier'];
+    }
+
+    function canManageInventory(businessId) {
+      return isActiveMember(businessId) && memberRole(businessId) in ['owner', 'manager', 'inventory_manager'];
+    }
+
+    function canManageExpenses(businessId) {
+      return isActiveMember(businessId) && memberRole(businessId) in ['owner', 'manager', 'accountant'];
+    }
+
+    function canManageCustomers(businessId) {
+      return isActiveMember(businessId) && memberRole(businessId) in ['owner', 'manager', 'cashier'];
+    }
+
+    function canManageSuppliers(businessId) {
+      return isActiveMember(businessId) && memberRole(businessId) in ['owner', 'manager', 'inventory_manager', 'accountant'];
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints
+    // =========================================================================
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'fullName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'fullName', 'phone', 'photoUrl', 'activeBusinessId', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && (!('activeBusinessId' in data) || (data.activeBusinessId is string && data.activeBusinessId.size() <= 128));
+    }
+
+    function isValidUserMembership(data, businessId) {
+      return data.keys().hasAll(['businessId', 'businessName', 'role', 'status', 'joinedAt'])
+        && data.keys().hasOnly(['businessId', 'businessName', 'role', 'status', 'joinedAt'])
+        && data.businessId is string && data.businessId == businessId && data.businessId.size() <= 128
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 140
+        && data.role in ['owner', 'manager', 'cashier', 'inventory_manager', 'accountant']
+        && data.status in ['active', 'suspended', 'invited'];
+    }
+
+    function isValidTeamInvite(data) {
+      return data.keys().hasAll(['businessId', 'businessName', 'email', 'fullName', 'role', 'status', 'invitedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['businessId', 'businessName', 'email', 'fullName', 'role', 'status', 'invitedBy', 'createdAt', 'updatedAt'])
+        && data.businessId is string && data.businessId.size() >= 1 && data.businessId.size() <= 128
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 140
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.role in ['manager', 'cashier', 'inventory_manager', 'accountant']
+        && data.status in ['pending', 'accepted', 'revoked']
+        && data.invitedBy is string && data.invitedBy.size() >= 1 && data.invitedBy.size() <= 128;
+    }
+
+    function isValidBusiness(data, businessId) {
+      return data.keys().hasAll(['id', 'ownerId', 'memberUids', 'name', 'currency', 'timezone', 'taxRate', 'taxEnabled', 'plan', 'onboardingComplete', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'memberUids', 'name', 'businessType', 'industry', 'location', 'address', 'phone',
+          'currency', 'timezone', 'taxRate', 'taxEnabled', 'invoicePrefix', 'receiptFooter',
+          'mpesaPaybill', 'mpesaTill', 'employeeCountRange', 'productCountRange', 'monthlySalesRange',
+          'goals', 'plan', 'onboardingComplete', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == businessId && data.id.size() <= 128
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isValidMemberUids(data.memberUids)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.currency is string && data.currency.size() >= 2 && data.currency.size() <= 10
+        && data.timezone is string && data.timezone.size() >= 2 && data.timezone.size() <= 64
+        && data.taxRate is number && data.taxRate >= 0 && data.taxRate <= 100
+        && data.taxEnabled is bool
+        && data.plan in ['starter', 'pro', 'business']
+        && data.onboardingComplete is bool
+        && (!('businessType' in data) || (data.businessType is string && data.businessType.size() <= 80))
+        && (!('industry' in data) || (data.industry is string && data.industry.size() <= 80))
+        && (!('location' in data) || (data.location is string && data.location.size() <= 120))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 240))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('invoicePrefix' in data) || (data.invoicePrefix is string && data.invoicePrefix.size() <= 16))
+        && (!('receiptFooter' in data) || (data.receiptFooter is string && data.receiptFooter.size() <= 240))
+        && (!('mpesaPaybill' in data) || (data.mpesaPaybill is string && data.mpesaPaybill.size() <= 40))
+        && (!('mpesaTill' in data) || (data.mpesaTill is string && data.mpesaTill.size() <= 40))
+        && (!('employeeCountRange' in data) || (data.employeeCountRange is string && data.employeeCountRange.size() <= 40))
+        && (!('productCountRange' in data) || (data.productCountRange is string && data.productCountRange.size() <= 40))
+        && (!('monthlySalesRange' in data) || (data.monthlySalesRange is string && data.monthlySalesRange.size() <= 60))
+        && (!('goals' in data) || (data.goals is list && data.goals.size() <= 10));
+    }
+
+    function isValidBusinessMember(data, businessId) {
+      return data.keys().hasAll(['businessId', 'memberUids', 'uid', 'email', 'fullName', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['businessId', 'memberUids', 'uid', 'email', 'fullName', 'role', 'status', 'invitedBy', 'createdAt', 'updatedAt'])
+        && data.businessId is string && data.businessId == businessId && data.businessId.size() <= 128
+        && isValidMemberUids(data.memberUids)
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.role in ['owner', 'manager', 'cashier', 'inventory_manager', 'accountant']
+        && data.status in ['active', 'suspended', 'invited']
+        && (!('invitedBy' in data) || (data.invitedBy is string && data.invitedBy.size() <= 128));
+    }
+
+    function isValidProduct(data, businessId) {
+      return data.keys().hasAll(['businessId', 'memberUids', 'name', 'sku', 'category', 'purchasePrice', 'sellingPrice', 'quantity', 'minStockLevel', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['businessId', 'memberUids', 'name', 'sku', 'barcode', 'description', 'category', 'supplierId', 'supplierName', 'purchasePrice', 'sellingPrice', 'quantity', 'minStockLevel', 'expiryDate', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.businessId is string && data.businessId == businessId && data.businessId.size() <= 128
+        && isValidMemberUids(data.memberUids)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 64
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.purchasePrice is number && data.purchasePrice >= 0 && data.purchasePrice <= 100000000
+        && data.sellingPrice is number && data.sellingPrice >= 0 && data.sellingPrice <= 100000000
+        && data.quantity is number && data.quantity >= 0 && data.quantity <= 10000000
+        && data.minStockLevel is number && data.minStockLevel >= 0 && data.minStockLevel <= 1000000
+        && data.status in ['active', 'archived']
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && (!('barcode' in data) || (data.barcode is string && data.barcode.size() <= 64))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && (!('supplierId' in data) || (data.supplierId is string && data.supplierId.size() <= 128))
+        && (!('supplierName' in data) || (data.supplierName is string && data.supplierName.size() <= 140))
+        && (!('expiryDate' in data) || (data.expiryDate is string && data.expiryDate.size() <= 32));
+    }
+
+    function isValidInventoryMovement(data, businessId) {
+      return data.keys().hasAll(['businessId', 'memberUids', 'productId', 'productName', 'type', 'quantityDelta', 'previousQty', 'newQty', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['businessId', 'memberUids', 'productId', 'productName', 'type', 'quantityDelta', 'previousQty', 'newQty', 'reason', 'referenceId', 'createdBy', 'createdByName', 'createdAt'])
+        && data.businessId is string && data.businessId == businessId && data.businessId.size() <= 128
+        && isValidMemberUids(data.memberUids)
+        && data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 128
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 140
+        && data.type in ['sale', 'restock', 'adjustment', 'return', 'initial']
+        && data.quantityDelta is number
+        && data.previousQty is number && data.previousQty >= 0
+        && data.newQty is number && data.newQty >= 0
+        && data.createdBy is string && data.createdBy == request.auth.uid && data.createdBy.size() <= 128
+        && (!('reason' in data) || (data.reason is string && data.reason.size() <= 240))
+        && (!('referenceId' in data) || (data.referenceId is string && data.referenceId.size() <= 128))
+        && (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 120));
+    }
+
+    function isValidSale(data, businessId) {
+      return data.keys().hasAll(['businessId', 'memberUids', 'receiptNumber', 'customerName', 'items', 'subtotal', 'discountAmount', 'taxAmount', 'totalAmount', 'cogsTotal', 'amountPaid', 'balanceDue', 'paymentMethod', 'status', 'cashierUid', 'saleDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['businessId', 'memberUids', 'receiptNumber', 'customerId', 'customerName', 'items', 'subtotal', 'discountAmount', 'taxAmount', 'totalAmount', 'cogsTotal', 'amountPaid', 'balanceDue', 'paymentMethod', 'mpesaRef', 'status', 'notes', 'cashierUid', 'cashierName', 'saleDate', 'createdAt', 'updatedAt'])
+        && data.businessId is string && data.businessId == businessId && data.businessId.size() <= 128
+        && isValidMemberUids(data.memberUids)
+        && data.receiptNumber is string && data.receiptNumber.size() >= 1 && data.receiptNumber.size() <= 48
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 140
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map
+        && data.subtotal is number && data.subtotal >= 0
+        && data.discountAmount is number && data.discountAmount >= 0
+        && data.taxAmount is number && data.taxAmount >= 0
+        && data.totalAmount is number && data.totalAmount >= 0
+        && data.cogsTotal is number && data.cogsTotal >= 0
+        && data.amountPaid is number && data.amountPaid >= 0
+        && data.balanceDue is number && data.balanceDue >= 0
+        && data.paymentMethod in ['mpesa', 'cash', 'bank_transfer', 'card', 'other']
+        && data.status in ['paid', 'partially_paid', 'pending', 'cancelled', 'refunded']
+        && data.cashierUid is string && data.cashierUid.size() >= 1 && data.cashierUid.size() <= 128
+        && data.saleDate is string && data.saleDate.size() >= 8 && data.saleDate.size() <= 32
+        && (!('customerId' in data) || (data.customerId is string && data.customerId.size() <= 128))
+        && (!('mpesaRef' in data) || (data.mpesaRef is string && data.mpesaRef.size() <= 64))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+        && (!('cashierName' in data) || (data.cashierName is string && data.cashierName.size() <= 120));
+    }
+
+    function isValidPayment(data, businessId) {
+      return data.keys().hasAll(['businessId', 'memberUids', 'saleId', 'receiptNumber', 'amount', 'method', 'receivedBy', 'paidAt', 'createdAt'])
+        && data.keys().hasOnly(['businessId', 'memberUids', 'saleId', 'receiptNumber', 'amount', 'method', 'reference', 'receivedBy', 'paidAt', 'createdAt'])
+        && data.businessId is string && data.businessId == businessId && data.businessId.size() <= 128
+        && isValidMemberUids(data.memberUids)
+        && data.saleId is string && data.saleId.size() >= 1 && data.saleId.size() <= 128
+        && data.receiptNumber is string && data.receiptNumber.size() >= 1 && data.receiptNumber.size() <= 48
+        && data.amount is number && data.amount >= 0
+        && data.method in ['mpesa', 'cash', 'bank_transfer', 'card', 'other']
+        && data.receivedBy is string && data.receivedBy == request.auth.uid && data.receivedBy.size() <= 128
+        && data.paidAt is string && data.paidAt.size() >= 8 && data.paidAt.size() <= 32
+        && (!('reference' in data) || (data.reference is string && data.reference.size() <= 80));
+    }
+
+    function isValidExpense(data, businessId) {
+      return data.keys().hasAll(['businessId', 'memberUids', 'title', 'category', 'amount', 'isInventoryPurchase', 'paymentMethod', 'expenseDate', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['businessId', 'memberUids', 'title', 'category', 'amount', 'isInventoryPurchase', 'paymentMethod', 'expenseDate', 'supplierId', 'supplierName', 'receiptRef', 'notes', 'status', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'])
+        && data.businessId is string && data.businessId == businessId && data.businessId.size() <= 128
+        && isValidMemberUids(data.memberUids)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && data.amount is number && data.amount > 0 && data.amount <= 100000000
+        && data.isInventoryPurchase is bool
+        && data.paymentMethod in ['mpesa', 'cash', 'bank_transfer', 'card', 'other']
+        && data.expenseDate is string && data.expenseDate.size() >= 8 && data.expenseDate.size() <= 32
+        && data.status in ['recorded', 'voided']
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && (!('supplierId' in data) || (data.supplierId is string && data.supplierId.size() <= 128))
+        && (!('supplierName' in data) || (data.supplierName is string && data.supplierName.size() <= 140))
+        && (!('receiptRef' in data) || (data.receiptRef is string && data.receiptRef.size() <= 120))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+        && (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 120));
+    }
+
+    function isValidCustomer(data, businessId) {
+      return data.keys().hasAll(['businessId', 'memberUids', 'fullName', 'customerType', 'whatsappOptIn', 'totalSpent', 'transactionCount', 'outstandingBalance', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['businessId', 'memberUids', 'fullName', 'phone', 'email', 'address', 'customerType', 'notes', 'whatsappOptIn', 'totalSpent', 'transactionCount', 'outstandingBalance', 'lastPurchaseAt', 'createdAt', 'updatedAt'])
+        && data.businessId is string && data.businessId == businessId && data.businessId.size() <= 128
+        && isValidMemberUids(data.memberUids)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.customerType in ['walk_in', 'regular', 'vip', 'wholesale']
+        && data.whatsappOptIn is bool
+        && data.totalSpent is number && data.totalSpent >= 0
+        && data.transactionCount is number && data.transactionCount >= 0
+        && data.outstandingBalance is number && data.outstandingBalance >= 0
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 240))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+        && (!('lastPurchaseAt' in data) || (data.lastPurchaseAt is string && data.lastPurchaseAt.size() <= 40));
+    }
+
+    function isValidSupplier(data, businessId) {
+      return data.keys().hasAll(['businessId', 'memberUids', 'businessName', 'outstandingBalance', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['businessId', 'memberUids', 'businessName', 'contactPerson', 'phone', 'email', 'location', 'productsSupplied', 'paymentTerms', 'outstandingBalance', 'notes', 'createdAt', 'updatedAt'])
+        && data.businessId is string && data.businessId == businessId && data.businessId.size() <= 128
+        && isValidMemberUids(data.memberUids)
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 140
+        && data.outstandingBalance is number && data.outstandingBalance >= 0
+        && (!('contactPerson' in data) || (data.contactPerson is string && data.contactPerson.size() <= 120))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('location' in data) || (data.location is string && data.location.size() <= 160))
+        && (!('productsSupplied' in data) || (data.productsSupplied is string && data.productsSupplied.size() <= 240))
+        && (!('paymentTerms' in data) || (data.paymentTerms is string && data.paymentTerms.size() <= 80))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400));
+    }
+
+    function isValidSupplierPayment(data, businessId) {
+      return data.keys().hasAll(['businessId', 'memberUids', 'supplierId', 'supplierName', 'amount', 'method', 'paidAt', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['businessId', 'memberUids', 'supplierId', 'supplierName', 'amount', 'method', 'reference', 'notes', 'paidAt', 'createdBy', 'createdAt'])
+        && data.businessId is string && data.businessId == businessId && data.businessId.size() <= 128
+        && isValidMemberUids(data.memberUids)
+        && data.supplierId is string && data.supplierId.size() >= 1 && data.supplierId.size() <= 128
+        && data.supplierName is string && data.supplierName.size() >= 1 && data.supplierName.size() <= 140
+        && data.amount is number && data.amount > 0
+        && data.method in ['mpesa', 'cash', 'bank_transfer', 'card', 'other']
+        && data.paidAt is string && data.paidAt.size() >= 8 && data.paidAt.size() <= 32
+        && data.createdBy is string && data.createdBy == request.auth.uid && data.createdBy.size() <= 128
+        && (!('reference' in data) || (data.reference is string && data.reference.size() <= 80))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 240));
+    }
+
+    function isValidNotification(data, businessId) {
+      return data.keys().hasAll(['businessId', 'memberUids', 'category', 'severity', 'title', 'message', 'read', 'createdAt'])
+        && data.keys().hasOnly(['businessId', 'memberUids', 'category', 'severity', 'title', 'message', 'read', 'dedupKey', 'createdAt'])
+        && data.businessId is string && data.businessId == businessId && data.businessId.size() <= 128
+        && isValidMemberUids(data.memberUids)
+        && data.category in ['inventory', 'expense', 'sales', 'payment', 'insight', 'subscription']
+        && data.severity in ['info', 'warning', 'critical', 'success']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 400
+        && data.read is bool
+        && (!('dedupKey' in data) || (data.dedupKey is string && data.dedupKey.size() <= 120));
+    }
+
+    function isValidAiConversation(data, businessId) {
+      return data.keys().hasAll(['businessId', 'memberUids', 'userId', 'title', 'lastMessageAt', 'createdAt'])
+        && data.keys().hasOnly(['businessId', 'memberUids', 'userId', 'title', 'lastMessageAt', 'createdAt'])
+        && data.businessId is string && data.businessId == businessId && data.businessId.size() <= 128
+        && isValidMemberUids(data.memberUids)
+        && data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140;
+    }
+
+    function isValidAiMessage(data, businessId) {
+      return data.keys().hasAll(['businessId', 'memberUids', 'userId', 'role', 'content', 'createdAt'])
+        && data.keys().hasOnly(['businessId', 'memberUids', 'userId', 'role', 'content', 'toolsUsed', 'actionStatus', 'createdAt'])
+        && data.businessId is string && data.businessId == businessId && data.businessId.size() <= 128
+        && isValidMemberUids(data.memberUids)
+        && data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 8000
+        && (!('toolsUsed' in data) || (data.toolsUsed is list && data.toolsUsed.size() <= 10))
+        && (!('actionStatus' in data) || (data.actionStatus in ['none', 'pending', 'confirmed', 'dismissed']));
+    }
+
+    function isValidAuditLog(data, businessId) {
+      return data.keys().hasAll(['businessId', 'memberUids', 'actorUid', 'actorName', 'action', 'resourceType', 'resourceId', 'createdAt'])
+        && data.keys().hasOnly(['businessId', 'memberUids', 'actorUid', 'actorName', 'action', 'resourceType', 'resourceId', 'details', 'createdAt'])
+        && data.businessId is string && data.businessId == businessId && data.businessId.size() <= 128
+        && isValidMemberUids(data.memberUids)
+        && data.actorUid is string && data.actorUid == request.auth.uid && data.actorUid.size() <= 128
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && data.resourceType is string && data.resourceType.size() >= 1 && data.resourceType.size() <= 64
+        && data.resourceId is string && data.resourceId.size() >= 1 && data.resourceId.size() <= 128
+        && (!('details' in data) || (data.details is string && data.details.size() <= 400));
+    }
+
+    // =========================================================================
+    // User Profiles, Memberships & Invites (Strict PII Isolation)
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'photoUrl', 'activeBusinessId', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /userBusinesses/{userId}/memberships/{businessId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && isValidId(businessId) && request.auth.uid == userId;
+      allow list: if isVerifiedUser() && request.auth.uid == userId;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(businessId)
+        && isValidUserMembership(incoming(), businessId)
+        && incoming().joinedAt == request.time
+        && (
+          (request.auth.uid == userId && incoming().role == 'owner')
+          || (request.auth.uid == userId && incoming().status == 'active')
+          || isBusinessOwner(businessId)
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(businessId)
+        && isValidUserMembership(incoming(), businessId)
+        && incoming().businessId == existing().businessId
+        && incoming().joinedAt == existing().joinedAt
+        && isBusinessOwner(businessId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'role', 'status']);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(businessId) && (request.auth.uid == userId || isBusinessOwner(businessId));
+    }
+
+    match /invites/{inviteId} {
+      allow get: if isVerifiedUser() && isValidId(inviteId) && (existing().email == request.auth.token.email || isBusinessOwner(existing().businessId));
+      allow list: if isVerifiedUser() && existing().email == request.auth.token.email;
+      allow create: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidTeamInvite(incoming())
+        && isBusinessOwner(incoming().businessId)
+        && incoming().invitedBy == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidTeamInvite(incoming())
+        && incoming().businessId == existing().businessId
+        && incoming().email == existing().email
+        && incoming().invitedBy == existing().invitedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().email == request.auth.token.email && existing().status == 'pending' && incoming().status == 'accepted' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          || (isBusinessOwner(existing().businessId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'role', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(inviteId) && isBusinessOwner(existing().businessId);
+    }
+
+    // =========================================================================
+    // Business Workspaces & Subcollections (Tenant-Isolated)
+    // =========================================================================
+    match /businesses/{businessId} {
+      allow get: if isValidId(businessId) && isActiveMember(businessId);
+      allow list: if isVerifiedUser() && request.auth.uid in existing().memberUids;
+      allow create: if isVerifiedUser()
+        && isValidId(businessId)
+        && isValidBusiness(incoming(), businessId)
+        && incoming().ownerId == request.auth.uid
+        && request.auth.uid in incoming().memberUids
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(businessId)
+        && isValidBusiness(incoming(), businessId)
+        && isBusinessOwner(businessId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'memberUids', 'name', 'businessType', 'industry', 'location', 'address', 'phone',
+          'currency', 'timezone', 'taxRate', 'taxEnabled', 'invoicePrefix', 'receiptFooter',
+          'mpesaPaybill', 'mpesaTill', 'employeeCountRange', 'productCountRange', 'monthlySalesRange',
+          'goals', 'plan', 'onboardingComplete', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /members/{memberId} {
+        allow get: if isValidId(businessId) && isValidId(memberId) && isActiveMember(businessId);
+        allow list: if isVerifiedUser() && existing().businessId == businessId && request.auth.uid in existing().memberUids;
+        allow create: if isVerifiedUser()
+          && isValidId(businessId)
+          && isValidId(memberId)
+          && isValidBusinessMember(incoming(), businessId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            (memberId == request.auth.uid && incoming().uid == request.auth.uid && incoming().role == 'owner' && getAfter(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid)
+            || isBusinessOwner(businessId)
+          );
+        allow update: if isValidId(businessId)
+          && isValidId(memberId)
+          && isValidBusinessMember(incoming(), businessId)
+          && isBusinessOwner(businessId)
+          && incoming().businessId == existing().businessId
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'fullName', 'role', 'status', 'updatedAt']);
+        allow delete: if isValidId(businessId) && isValidId(memberId) && isBusinessOwner(businessId) && memberId != request.auth.uid;
+      }
+
+      match /products/{productId} {
+        allow get: if isValidId(businessId) && isValidId(productId) && isActiveMember(businessId);
+        allow list: if isVerifiedUser() && existing().businessId == businessId && request.auth.uid in existing().memberUids;
+        allow create: if isValidId(businessId)
+          && isValidId(productId)
+          && isValidProduct(incoming(), businessId)
+          && canManageInventory(businessId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(businessId)
+          && isValidId(productId)
+          && isValidProduct(incoming(), businessId)
+          && incoming().businessId == existing().businessId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (canManageInventory(businessId) && incoming().diff(existing()).affectedKeys().hasOnly([
+              'memberUids', 'name', 'sku', 'barcode', 'description', 'category', 'supplierId', 'supplierName',
+              'purchasePrice', 'sellingPrice', 'quantity', 'minStockLevel', 'expiryDate', 'status', 'updatedAt'
+            ]))
+            || (canManageSales(businessId) && incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'updatedAt']))
+          );
+        allow delete: if isValidId(businessId) && isValidId(productId) && isBusinessOwner(businessId);
+      }
+
+      match /inventoryMovements/{movementId} {
+        allow get: if isValidId(businessId) && isValidId(movementId) && isActiveMember(businessId);
+        allow list: if isVerifiedUser() && existing().businessId == businessId && request.auth.uid in existing().memberUids;
+        allow create: if isValidId(businessId)
+          && isValidId(movementId)
+          && isValidInventoryMovement(incoming(), businessId)
+          && (canManageInventory(businessId) || canManageSales(businessId))
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /sales/{saleId} {
+        allow get: if isValidId(businessId) && isValidId(saleId) && isActiveMember(businessId);
+        allow list: if isVerifiedUser() && existing().businessId == businessId && request.auth.uid in existing().memberUids;
+        allow create: if isValidId(businessId)
+          && isValidId(saleId)
+          && isValidSale(incoming(), businessId)
+          && canManageSales(businessId)
+          && incoming().cashierUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(businessId)
+          && isValidId(saleId)
+          && isValidSale(incoming(), businessId)
+          && incoming().businessId == existing().businessId
+          && incoming().cashierUid == existing().cashierUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && !(existing().status in ['cancelled', 'refunded'])
+          && (
+            (canManageSales(businessId) && incoming().diff(existing()).affectedKeys().hasOnly(['amountPaid', 'balanceDue', 'status', 'notes', 'mpesaRef', 'updatedAt']))
+            || (memberRole(businessId) in ['owner', 'manager'] && incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'status', 'notes', 'updatedAt']))
+          );
+        allow delete: if false;
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isValidId(businessId) && isValidId(paymentId) && isActiveMember(businessId);
+        allow list: if isVerifiedUser() && existing().businessId == businessId && request.auth.uid in existing().memberUids;
+        allow create: if isValidId(businessId)
+          && isValidId(paymentId)
+          && isValidPayment(incoming(), businessId)
+          && canManageSales(businessId)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isValidId(businessId) && isValidId(expenseId) && isActiveMember(businessId);
+        allow list: if isVerifiedUser() && existing().businessId == businessId && request.auth.uid in existing().memberUids;
+        allow create: if isValidId(businessId)
+          && isValidId(expenseId)
+          && isValidExpense(incoming(), businessId)
+          && canManageExpenses(businessId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(businessId)
+          && isValidId(expenseId)
+          && isValidExpense(incoming(), businessId)
+          && canManageExpenses(businessId)
+          && incoming().businessId == existing().businessId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'voided'
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'memberUids', 'title', 'category', 'amount', 'isInventoryPurchase', 'paymentMethod',
+            'expenseDate', 'supplierId', 'supplierName', 'receiptRef', 'notes', 'status', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      match /customers/{customerId} {
+        allow get: if isValidId(businessId) && isValidId(customerId) && isActiveMember(businessId);
+        allow list: if isVerifiedUser() && existing().businessId == businessId && request.auth.uid in existing().memberUids;
+        allow create: if isValidId(businessId)
+          && isValidId(customerId)
+          && isValidCustomer(incoming(), businessId)
+          && canManageCustomers(businessId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(businessId)
+          && isValidId(customerId)
+          && isValidCustomer(incoming(), businessId)
+          && canManageCustomers(businessId)
+          && incoming().businessId == existing().businessId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'memberUids', 'fullName', 'phone', 'email', 'address', 'customerType', 'notes',
+            'whatsappOptIn', 'totalSpent', 'transactionCount', 'outstandingBalance', 'lastPurchaseAt', 'updatedAt'
+          ]);
+        allow delete: if isValidId(businessId) && isValidId(customerId) && memberRole(businessId) in ['owner', 'manager'];
+      }
+
+      match /suppliers/{supplierId} {
+        allow get: if isValidId(businessId) && isValidId(supplierId) && isActiveMember(businessId);
+        allow list: if isVerifiedUser() && existing().businessId == businessId && request.auth.uid in existing().memberUids;
+        allow create: if isValidId(businessId)
+          && isValidId(supplierId)
+          && isValidSupplier(incoming(), businessId)
+          && canManageSuppliers(businessId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(businessId)
+          && isValidId(supplierId)
+          && isValidSupplier(incoming(), businessId)
+          && canManageSuppliers(businessId)
+          && incoming().businessId == existing().businessId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'memberUids', 'businessName', 'contactPerson', 'phone', 'email', 'location',
+            'productsSupplied', 'paymentTerms', 'outstandingBalance', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isValidId(businessId) && isValidId(supplierId) && memberRole(businessId) in ['owner', 'manager'];
+      }
+
+      match /supplierPayments/{paymentId} {
+        allow get: if isValidId(businessId) && isValidId(paymentId) && isActiveMember(businessId);
+        allow list: if isVerifiedUser() && existing().businessId == businessId && request.auth.uid in existing().memberUids;
+        allow create: if isValidId(businessId)
+          && isValidId(paymentId)
+          && isValidSupplierPayment(incoming(), businessId)
+          && canManageSuppliers(businessId)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isValidId(businessId) && isValidId(notificationId) && isActiveMember(businessId);
+        allow list: if isVerifiedUser() && existing().businessId == businessId && request.auth.uid in existing().memberUids;
+        allow create: if isValidId(businessId)
+          && isValidId(notificationId)
+          && isValidNotification(incoming(), businessId)
+          && isActiveMember(businessId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(businessId)
+          && isValidId(notificationId)
+          && isValidNotification(incoming(), businessId)
+          && isActiveMember(businessId)
+          && incoming().businessId == existing().businessId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isValidId(businessId) && isValidId(notificationId) && isActiveMember(businessId);
+      }
+
+      match /aiConversations/{conversationId} {
+        allow get: if isValidId(businessId) && isValidId(conversationId) && isActiveMember(businessId) && existing().userId == request.auth.uid;
+        allow list: if isVerifiedUser() && existing().businessId == businessId && existing().userId == request.auth.uid;
+        allow create: if isValidId(businessId)
+          && isValidId(conversationId)
+          && isValidAiConversation(incoming(), businessId)
+          && isActiveMember(businessId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(businessId)
+          && isValidId(conversationId)
+          && isValidAiConversation(incoming(), businessId)
+          && isActiveMember(businessId)
+          && incoming().businessId == existing().businessId
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'lastMessageAt']);
+        allow delete: if isValidId(businessId) && isValidId(conversationId) && isActiveMember(businessId) && existing().userId == request.auth.uid;
+
+        match /messages/{messageId} {
+          allow get: if isValidId(businessId) && isValidId(conversationId) && isValidId(messageId) && isActiveMember(businessId);
+          allow list: if isVerifiedUser() && existing().businessId == businessId && existing().userId == request.auth.uid;
+          allow create: if isValidId(businessId)
+            && isValidId(conversationId)
+            && isValidId(messageId)
+            && isValidAiMessage(incoming(), businessId)
+            && isActiveMember(businessId)
+            && incoming().createdAt == request.time;
+          allow update: if isValidId(businessId)
+            && isValidId(conversationId)
+            && isValidId(messageId)
+            && isValidAiMessage(incoming(), businessId)
+            && isActiveMember(businessId)
+            && incoming().businessId == existing().businessId
+            && incoming().userId == existing().userId
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['actionStatus']);
+          allow delete: if isValidId(businessId) && isValidId(conversationId) && isValidId(messageId) && isActiveMember(businessId) && existing().userId == request.auth.uid;
+        }
+      }
+
+      match /auditLogs/{logId} {
+        allow get: if isValidId(businessId) && isValidId(logId) && isActiveMember(businessId);
+        allow list: if isVerifiedUser() && existing().businessId == businessId && request.auth.uid in existing().memberUids;
+        allow create: if isValidId(businessId)
+          && isValidId(logId)
+          && isValidAuditLog(incoming(), businessId)
+          && isActiveMember(businessId)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
